@@ -47,6 +47,14 @@ The next node parses that JSON and uses it to build the
 the profile, `http://localhost:11434` by default). `binding_loader.rb`
 never makes a network call itself — it only resolves config.
 
+## Using `binding_loader.rb` in n8n
+
+- Command: `ruby .ai/scripts/lib/binding_loader.rb --role <role> --profile <profile>`
+- `role` must match a key in `bindings/<profile>.yml`
+- `profile` must match both `profiles/<profile>.yml` and `bindings/<profile>.yml`
+- Output is JSON only, so the workflow should parse stdout and forward it
+  into the Ollama request node
+
 **Why a CLI instead of a dedicated HTTP server**: it's the simplest
 thing that works, consistent with not building infrastructure ahead
 of a real need. If usage grows (several workflows running
@@ -54,6 +62,38 @@ concurrently, subprocess latency becoming noticeable), a small
 Sinatra/Rack server wrapping the same classes (`BindingLoader`,
 `RamEstimator`) is a possible evolution without rewriting the
 underlying logic.
+
+### Future HTTP wrapper
+
+A future HTTP wrapper could expose the same config resolution via a
+small Rack app and still reuse `BindingLoader`/`RamEstimator`. That
+would let n8n call an HTTP endpoint instead of spawning a Ruby process
+for every role resolution, while preserving the same role/profile
+binding semantics.
+
+Example Rack endpoint:
+
+```ruby
+require "json"
+require_relative "../scripts/lib/binding_loader"
+
+class BindingResolverApp
+  def call(env)
+    req = Rack::Request.new(env)
+    role = req.params["role"]
+    profile = req.params["profile"]
+
+    loader = LocalCrew::BindingLoader.new(root: File.expand_path("..", __dir__), profile_name: profile)
+    config = loader.for_role(role)
+
+    [200, { "Content-Type" => "application/json" }, [JSON.generate(config)]]
+  rescue LocalCrew::BindingLoader::Error => e
+    [400, { "Content-Type" => "application/json" }, [JSON.generate(error: e.message)]]
+  end
+end
+```
+
+Then n8n would call `http://localhost:4567/resolve?role=backend_dev&profile=mac-studio-64gb`.
 
 ## Naming convention
 

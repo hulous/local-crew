@@ -21,6 +21,36 @@ bundle install
 bundle exec ruby .ai/scripts/validate_bindings.rb <profile-name>
 ```
 
+## Gem usage
+
+This project can also be installed as a Ruby gem.
+
+Build the gem locally:
+
+```bash
+gem build local_crew.gemspec
+```
+
+Install it locally:
+
+```bash
+gem install ./local_crew-0.1.0.gem
+```
+
+Then run the bundled CLI commands directly:
+
+```bash
+validate_bindings <profile-name>
+pull_models <profile-name>
+```
+
+If you prefer not to install the gem globally, use `bundle exec` with the local gemspec:
+
+```bash
+bundle exec validate_bindings <profile-name>
+bundle exec pull_models <profile-name>
+```
+
 # Conventions
 
 **All code comments, JSON Schema descriptions, YAML comments, and
