@@ -1,0 +1,26 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "local_crew"
+
+begin
+  pulled = LocalCrew::PullModels.run(ARGV) do |progress|
+    status = progress["status"]
+    if progress["total"] && progress["completed"]
+      percent = (progress["completed"].to_f / progress["total"] * 100).round(1)
+      print "\r#{status} (#{percent}%)"
+    else
+      print "\r#{status}"
+    end
+    puts if status == "success"
+  end
+
+  if pulled.empty?
+    puts "Every model in the binding is already installed."
+  else
+    puts "Installed models: #{pulled.join(', ')}"
+  end
+rescue LocalCrew::OllamaClient::Error, LocalCrew::BindingLoader::Error => e
+  warn "Pull failed:\n#{e.message}"
+  exit 1
+end

@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "local_crew"
+
+begin
+  result = LocalCrew::CLI.run(ARGV)
+  result.warnings.each { |warning| warn "Warning: #{warning}" }
+  puts format(
+    "OK — %.1fGB / %.1fGB used by persistent models (%s)",
+    result.total_persistent_gb,
+    result.available_gb,
+    result.persistent_roles.join(", ")
+  )
+rescue LocalCrew::OllamaClient::Error, LocalCrew::BindingLoader::Error, LocalCrew::RamEstimator::Error => e
+  warn "Validation failed:\n#{e.message}"
+  exit 1
+end
